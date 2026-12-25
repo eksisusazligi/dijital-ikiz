@@ -175,18 +175,19 @@ const TEMA={
   k:{ad:'Kuraklık puanı',...pu('k')},b:{ad:'Bitki puanı',...pu('b')},p:{ad:'İnsan baskısı puanı',...pu('p')},has:{ad:'Hassasiyet',...pu('has')},
   yuk:{ad:'Yükseklik',v:(h,i)=>YUKSEKLIK[i],r:v=>olcek(R_YUK,(v-1142)/20),sk:R_YUK,uc:['1142 m','','1162 m']},
   yok:{ad:'Yalnızca altlık'}};
+BITKI.forEach((b,n)=>TEMA['bitki'+n]={ad:b[0],bitki:n,v:(h,i)=>bitkiDurum(n,i,h.k),r:d=>BITKI_RENK[d]});
 const nokta=(r,t)=>`<span><i style="background:${r}"></i>${t}</span>`;
 function boya(){
   if(!sonuc)return;const t=TEMA[tema];
-  if(tema==='yok')hucreGrup.remove();else{hucreGrup.addTo(hr);sonuc.hucre.forEach((h,i)=>kareler[i].setStyle({fillColor:t.r(t.v(h,i)),fillOpacity:cog==='yok'?.68:0,opacity:cog==='yok'?.5:.18}))}
-  for(const k in VEKTOR)if(hr.hasLayer(VEKTOR[k][1])&&VEKTOR[k][1].eachLayer)VEKTOR[k][1].eachLayer(l=>k==='turler'?l.bringToBack&&l.bringToBack():l.bringToFront&&l.bringToFront());
+  if(tema==='yok')hucreGrup.remove();else{hucreGrup.addTo(hr);sonuc.hucre.forEach((h,i)=>kareler[i].setStyle({fillColor:t.r(t.v(h,i)),fillOpacity:cog!=='yok'?0:t.bitki!=null&&!t.v(h,i)?.1:.68,opacity:cog==='yok'?.5:.18}))}
+  for(const k in VEKTOR)if(hr.hasLayer(VEKTOR[k][1])&&VEKTOR[k][1].eachLayer)VEKTOR[k][1].eachLayer(l=>l.bringToFront&&l.bringToFront());
   if(seciliHucre>=0)cerceve.bringToFront();
   altlikKur();
   const a=sonuc.alan,ne=secim.tur==='simdi'?'Şu an':secim.tur==='tahmin'?tarihAd(secim.tarih,{weekday:'long'})+' günü':tarihAd(secim.tarih,{day:'numeric',month:'long',year:'numeric'})+':';
   $('ozet').textContent=`${senaryoVar()?'Senaryoda':ne} ${tr(a[3])} hektar yüksek riskli`;
   [...$('cubuk').children].forEach((e,i)=>e.style.flexGrow=Math.max(.5,a[3-i]));
-  $('lejant').innerHTML=tema==='yok'&&altlik==='ndmi'?'<span>Bitki nemi:</span>'+nokta('#543005','−0,1')+nokta('#f4f5f5','0,15')+nokta('#003c30','0,4'):tema==='risk'||tema==='yok'?[3,2,1].map(v=>nokta(RENK[v],`${SINIF[v]} ${tr(a[v])} ha`)).join(''):t.puan?`<span>${t.ad}:</span>`+[3,2,1].map(v=>nokta(RENK[v],v)).join(''):`<span>${t.ad}:</span>`+nokta(t.sk[0],t.uc[0])+(t.uc[1]?nokta(t.sk[2],t.uc[1]):'')+nokta(t.sk[t.sk.length-1],t.uc[2]);
-  if(cog!=='yok')$('lejant').innerHTML=`<span>${COG[cog].ad}:</span>`+COG[cog].l.map(x=>nokta(...x)).join('');if(VEKTOR.turler&&hr.hasLayer(VEKTOR.turler[1]))$('lejant').innerHTML+=nokta('#4d8df0','Sütotu karesi')+nokta('#a9b8b2','Öteki nadir türler');ruzgarYaz();
+  $('lejant').innerHTML=tema==='yok'&&altlik==='ndmi'?'<span>Bitki nemi:</span>'+nokta('#543005','−0,1')+nokta('#f4f5f5','0,15')+nokta('#003c30','0,4'):tema==='risk'||tema==='yok'?[3,2,1].map(v=>nokta(RENK[v],`${SINIF[v]} ${tr(a[v])} ha`)).join(''):t.bitki!=null?bitkiLejant(t.bitki):t.puan?`<span>${t.ad}:</span>`+[3,2,1].map(v=>nokta(RENK[v],v)).join(''):`<span>${t.ad}:</span>`+nokta(t.sk[0],t.uc[0])+(t.uc[1]?nokta(t.sk[2],t.uc[1]):'')+nokta(t.sk[t.sk.length-1],t.uc[2]);
+  if(cog!=='yok')$('lejant').innerHTML=`<span>${COG[cog].ad}:</span>`+COG[cog].l.map(x=>nokta(...x)).join('');ruzgarYaz();
   $('senaryoNot').hidden=!senaryoVar();
 }
 
@@ -221,7 +222,7 @@ function hucreAc(i){
   const st=(a,b,p)=>`<tr><td>${a}<br><span class="soluk">${b}</span></td><td><span class="im" style="background:${RENK[p]}"></span>${p}</td></tr>`;
   pencere('hucre',`${SINIF[h.sinif]} risk (${tr(h.risk,1)})`,`<p class="soluk">Hücre ${c[0]}, ${BOLGE[c[4]].toLocaleLowerCase('tr')}, ${YUKSEKLIK[i]} m</p>
    <table>${st('Yangın',y.neden,h.y)}${st('Kuraklık',nem,h.k)}${st('Bitki',`Canlılık değişimi ${c[9]>0?'+':''}${tr(c[9],3)}`,h.b)}${st('İnsan baskısı',`En yakın yol, yerleşim, mesire veya kanal ${tr(c[10])} m${h.su<=250?`, sürü yolu ${tr(h.su)} m`:''}`,h.p)}${st('Hassasiyet',BOLGE[c[4]],h.has)}</table>
-   <p style="margin-top:10px">(${h.y} + ${h.k} + ${h.b} + ${h.p}) ÷ 4 × ${h.has} = <b>${tr(h.risk,2)}</b></p>${hucreGrafik(i)}${hucreCog(i)}`);
+   <p style="margin-top:10px">(${h.y} + ${h.k} + ${h.b} + ${h.p}) ÷ 4 × ${h.has} = <b>${tr(h.risk,2)}</b></p>${bitkiHucre(i,h.k)}${hucreGrafik(i)}${hucreCog(i)}`);
 }
 // Seçilen hücreyi pencerenin kapatmadığı yere kaydırır
 function gorunurYap(i){const w=$('pencere'),b=hr.getSize(),yan=w.offsetWidth<b.x,n=hr.latLngToContainerPoint(kareler[i].getBounds().getCenter()),hx=yan?(b.x-w.offsetWidth)/2:b.x/2,hy=yan?b.y/2:Math.max(40,(b.y-w.offsetHeight)/2);if(yan?n.x>b.x-w.offsetWidth-30:n.y>b.y-w.offsetHeight-30){if(!onceki)onceki=hr.getCenter();hr.panBy([n.x-hx,n.y-hy])}}
@@ -235,7 +236,8 @@ function hucreGrafik(i){ // hücrenin mevsim normali, son ölçüm ve ikizin tah
 $('katmanAc').onclick=()=>{
   seciliHucre=-1;cerceve.remove();
   const r=(ad,l,s)=>Object.entries(l).map(([k,v])=>`<label><input type="radio" name="${ad}" value="${k}"${k===s?' checked':''}>${v}</label>`).join('');
-  pencere('katman','Katmanlar',`<fieldset class="katman"><legend>Hücre haritası</legend>${r('tema',Object.fromEntries(Object.entries(TEMA).map(([k,v])=>[k,v.ad])),tema)}</fieldset>
+  pencere('katman','Katmanlar',`<fieldset class="katman"><legend>Hücre haritası</legend>${r('tema',Object.fromEntries(Object.entries(TEMA).filter(([k,v])=>v.bitki==null).map(([k,v])=>[k,v.ad])),tema)}</fieldset>
+   <fieldset class="katman"><legend>Bitkilerin yaşam alanı</legend>${r('tema',Object.fromEntries(Object.entries(TEMA).filter(([k,v])=>v.bitki!=null).map(([k,v])=>[k,v.ad])),tema)}</fieldset><p class="soluk">${BITKI_NOT}</p>
    <fieldset class="katman"><legend>Coğrafi yapı</legend>${r('cog',{yok:'Kapalı',...Object.fromEntries(Object.entries(COG).map(([k,v])=>[k,v.ad]))},cog)}</fieldset><p class="soluk" id="cogNot">${cog==='yok'?'':COG[cog].n}</p>
    <fieldset class="katman"><legend>Altlık</legend>${r('alt',{harita:'Sokak haritası',uydu:'Son uydu fotoğrafı',ndmi:'Bitki nemi, 10–20 m'},altlik)}</fieldset>
    <fieldset class="katman"><legend>Çizgiler ve alanlar</legend>${Object.entries(VEKTOR).map(([k,v])=>`<label><input type="checkbox" value="${k}"${hr.hasLayer(v[1])?' checked':''}>${v[0]}</label>`).join('')}</fieldset><div class="dizi"><button type="button" id="hAktar">Haritayı QGIS için indir</button></div>`);
