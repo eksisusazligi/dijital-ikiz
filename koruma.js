@@ -1,7 +1,7 @@
 'use strict';
 // KORUMA SAYFASI: koruma durumu, endemik türler, su kaynakları, toprak, mesire alanı yoğunluğu
 // ve iki ek canlı veri: hava kalitesi, toprak nemi.
-// Nadir bitkilerin yeri bu uygulamada bilerek gösterilmez.
+// Nadir bitkilerin tam yeri bu uygulamada bilerek gösterilmez. Harita yalnızca 10 km karelerini gösterir (turler.js).
 
 // ---------- EK CANLI VERİ ----------
 let kalite=depo_al('kalite'),toprak=depo_al('toprak');
@@ -57,7 +57,7 @@ function korumaKur(){
   <li><b>Sulak alan:</b> 8.736 hektarlık bölge ulusal öneme haiz sulak alan olarak tescillidir.</li></ul>
   <div class="dizi"><button type="button" class="ana" id="kHarita">Haritada göster</button></div>
   <h3>Ziyaretçi ne yapmalı?</h3><ul><li>Sazlığa girmeyin, yoldan veya mesire alanından izleyin.</li><li>Bitki koparmayın, soğan sökmeyin.</li><li>Ateş yakmayın. Duman görürseniz 112’yi arayın.</li><li>Nadir bir bitki görürseniz yerini internette paylaşmayın.</li></ul>
-  <h3>Endemik bitkiler</h3><p class="soluk">Endemik, yalnızca belli bir bölgede yetişen demektir. Sazlıkta 258 bitki türü kayıtlıdır, resmî listeye göre 5’i endemiktir. Toplanmasınlar diye yerleri burada gösterilmez.</p>${TURLER.map(turHtml).join('')}
+  <h3>Endemik bitkiler</h3><p class="soluk">Endemik, yalnızca belli bir bölgede yetişen demektir. Sazlıkta 258 bitki türü kayıtlıdır, resmî listeye göre 5’i endemiktir. Toplanmasınlar diye tam yerleri gösterilmez.</p><div class="dizi"><button type="button" id="kTur">Nadir türleri haritada göster</button></div>${TURLER.map(turHtml).join('')}
   <h3>Kuşlar ve öteki hayvanlar</h3><p>Resmî kayıtlara göre 90 kuş, 7 memeli, 5 sürüngen ve 2 iki yaşamlı türü vardır. Turna burada ürer. Elmabaş patka dünya ölçeğinde duyarlı (VU), pasbaş patka tehdide yakın (NT) türdür. Kaynak suları kışın donmadığı için alan kışın da önemlidir.</p>
   <h3>Su kaynakları</h3><table><tbody>${satir('Kaynak göleti (haritada)',KATMAN.gol.length)}${satir('Kanal ve dere (çevre dahil)',tr(su_km())+' km')}${satir('Uydudan görülen açık su','Çoğu görüntüde 7 ha’dan az')}${satir('Ağustos–Kasım açık su','En çok 4 ha')}${satir('Mesire kaynağı','Saniyede 1–10&nbsp;L')}${satir('Mesire kaynağının pH’si','6,1–6,2')}</tbody></table>
   <p>Sazlığı yer altı suyu, kaynaklar ve dereler besler. Kaynaklar sazların sık olduğu yerlerde çıkar ve kışın donmaz. Bir jeoloğun basına verdiği bilgiye göre alanda ekşi su, kükürtlü su, tatlı su, sıcak su ve maden suyu bulunur.</p>
@@ -80,6 +80,7 @@ function korumaKur(){
   <li>Mesire anketi: Yalçınyavuz ve Yılmaz (2016), doi 10.17475/kastorman.289745. Nüfus: TÜİK. Alan: OpenStreetMap.</li>
   <li>Hava kalitesi: CAMS ENSEMBLE, Copernicus Atmosfer İzleme Servisi, Open-Meteo aracılığıyla.</li></ul></details>`;
   $('kHarita').onclick=()=>{sayfaAc('harita');VEKTOR.koruma[1].addTo(hr);hr.fitBounds(L.latLngBounds(KORUMA.flat(Infinity).reduce((a,v,i)=>(i%2?a[a.length-1].push(v):a.push([v]),a),[])),{padding:[30,80]})};
+  $('kTur').onclick=()=>{sayfaAc('harita');turGoster()};
   $('kSay').onclick=()=>{sayfaAc('gozlem');$('gTur').value='kalabalik';$('gTur').onchange();$('gAdet').focus()};
 }
 function ort(k,b=0){return tr(COGRAFYA.reduce((t,c)=>t+c[k],0)/COGRAFYA.length,b)}

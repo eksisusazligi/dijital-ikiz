@@ -27,6 +27,7 @@ index.html: ekranlar | stil.css: görünüm | uygulama.js: canlı veri, model, h
 veri.js: hücreler, mevsim normalleri, harita çizgileri | sw.js: internetsiz açılış
 cografya.js ve k-*.png: coğrafi yapı katmanları | sayac.html, sayac.js: hayvan sayacı
 koruma.js: Koruma sayfası, hava kalitesi ve toprak nemi. Nadir bitkilerin yerini bu dosyaya yazmayın.
+turler.js: nadir türler katmanı. Yalnızca 10 km'lik kareleri gösterir. Bu dosyaya nokta koordinatı eklemeyin, site herkese açıktır.
 
 HAYVAN SAYACI
 1. Uygulamada Ayarlar > Hayvan sayacını aç. Telefonu, sürü ekranı bir yandan öbür yana geçecek biçimde sabitleyin.

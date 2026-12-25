@@ -179,14 +179,14 @@ const nokta=(r,t)=>`<span><i style="background:${r}"></i>${t}</span>`;
 function boya(){
   if(!sonuc)return;const t=TEMA[tema];
   if(tema==='yok')hucreGrup.remove();else{hucreGrup.addTo(hr);sonuc.hucre.forEach((h,i)=>kareler[i].setStyle({fillColor:t.r(t.v(h,i)),fillOpacity:cog==='yok'?.68:0,opacity:cog==='yok'?.5:.18}))}
-  for(const k in VEKTOR)if(hr.hasLayer(VEKTOR[k][1])&&VEKTOR[k][1].eachLayer)VEKTOR[k][1].eachLayer(l=>l.bringToFront&&l.bringToFront());
+  for(const k in VEKTOR)if(hr.hasLayer(VEKTOR[k][1])&&VEKTOR[k][1].eachLayer)VEKTOR[k][1].eachLayer(l=>k==='turler'?l.bringToBack&&l.bringToBack():l.bringToFront&&l.bringToFront());
   if(seciliHucre>=0)cerceve.bringToFront();
   altlikKur();
   const a=sonuc.alan,ne=secim.tur==='simdi'?'Şu an':secim.tur==='tahmin'?tarihAd(secim.tarih,{weekday:'long'})+' günü':tarihAd(secim.tarih,{day:'numeric',month:'long',year:'numeric'})+':';
   $('ozet').textContent=`${senaryoVar()?'Senaryoda':ne} ${tr(a[3])} hektar yüksek riskli`;
   [...$('cubuk').children].forEach((e,i)=>e.style.flexGrow=Math.max(.5,a[3-i]));
   $('lejant').innerHTML=tema==='yok'&&altlik==='ndmi'?'<span>Bitki nemi:</span>'+nokta('#543005','−0,1')+nokta('#f4f5f5','0,15')+nokta('#003c30','0,4'):tema==='risk'||tema==='yok'?[3,2,1].map(v=>nokta(RENK[v],`${SINIF[v]} ${tr(a[v])} ha`)).join(''):t.puan?`<span>${t.ad}:</span>`+[3,2,1].map(v=>nokta(RENK[v],v)).join(''):`<span>${t.ad}:</span>`+nokta(t.sk[0],t.uc[0])+(t.uc[1]?nokta(t.sk[2],t.uc[1]):'')+nokta(t.sk[t.sk.length-1],t.uc[2]);
-  if(cog!=='yok')$('lejant').innerHTML=`<span>${COG[cog].ad}:</span>`+COG[cog].l.map(x=>nokta(...x)).join('');ruzgarYaz();
+  if(cog!=='yok')$('lejant').innerHTML=`<span>${COG[cog].ad}:</span>`+COG[cog].l.map(x=>nokta(...x)).join('');if(VEKTOR.turler&&hr.hasLayer(VEKTOR.turler[1]))$('lejant').innerHTML+=nokta('#4d8df0','Sütotu karesi')+nokta('#a9b8b2','Öteki nadir türler');ruzgarYaz();
   $('senaryoNot').hidden=!senaryoVar();
 }
 
