@@ -93,3 +93,4 @@ nav button:focus-visible{outline-offset:-3px}
 #pIcerik #cogNot{margin-top:4px}
 #cizBar{position:absolute;z-index:850;left:0;right:0;bottom:0;background:var(--bg);border-top:3px solid var(--saz);padding:12px 16px}#cizBar div{display:flex;gap:8px;margin-top:10px}#cizBar button{flex:1}#cizBar button:disabled{opacity:.45}
 .sayfa label.tik{display:flex;align-items:center;gap:10px;min-height:44px}.tik input{width:20px;height:20px;min-height:0;flex:none;accent-color:#1b6b70}
+.kurur{background:none!important;border:2px solid #ff6b5e}.katman label .im{margin-right:6px}

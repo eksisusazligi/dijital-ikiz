@@ -175,19 +175,19 @@ const TEMA={
   k:{ad:'Kuraklık puanı',...pu('k')},b:{ad:'Bitki puanı',...pu('b')},p:{ad:'İnsan baskısı puanı',...pu('p')},has:{ad:'Hassasiyet',...pu('has')},
   yuk:{ad:'Yükseklik',v:(h,i)=>YUKSEKLIK[i],r:v=>olcek(R_YUK,(v-1142)/20),sk:R_YUK,uc:['1142 m','','1162 m']},
   yok:{ad:'Yalnızca altlık'}};
-BITKI.forEach((b,n)=>TEMA['bitki'+n]={ad:b[0],bitki:n,v:(h,i)=>bitkiDurum(n,i,h.k),r:d=>BITKI_RENK[d]});
 const nokta=(r,t)=>`<span><i style="background:${r}"></i>${t}</span>`;
 function boya(){
   if(!sonuc)return;const t=TEMA[tema];
-  if(tema==='yok')hucreGrup.remove();else{hucreGrup.addTo(hr);sonuc.hucre.forEach((h,i)=>kareler[i].setStyle({fillColor:t.r(t.v(h,i)),fillOpacity:cog!=='yok'?0:t.bitki!=null&&!t.v(h,i)?.1:.68,opacity:cog==='yok'?.5:.18}))}
+  if(tema==='yok'&&!bitkiAcik.size)hucreGrup.remove();else{hucreGrup.addTo(hr);sonuc.hucre.forEach((h,i)=>kareler[i].setStyle({fillColor:t.v?t.r(t.v(h,i)):'#fff',fillOpacity:cog!=='yok'?0:bitkiAcik.size?.06:.68,opacity:cog==='yok'?.5:.18}))}
+  bitkiCiz();
   for(const k in VEKTOR)if(hr.hasLayer(VEKTOR[k][1])&&VEKTOR[k][1].eachLayer)VEKTOR[k][1].eachLayer(l=>l.bringToFront&&l.bringToFront());
   if(seciliHucre>=0)cerceve.bringToFront();
   altlikKur();
   const a=sonuc.alan,ne=secim.tur==='simdi'?'Şu an':secim.tur==='tahmin'?tarihAd(secim.tarih,{weekday:'long'})+' günü':tarihAd(secim.tarih,{day:'numeric',month:'long',year:'numeric'})+':';
   $('ozet').textContent=`${senaryoVar()?'Senaryoda':ne} ${tr(a[3])} hektar yüksek riskli`;
   [...$('cubuk').children].forEach((e,i)=>e.style.flexGrow=Math.max(.5,a[3-i]));
-  $('lejant').innerHTML=tema==='yok'&&altlik==='ndmi'?'<span>Bitki nemi:</span>'+nokta('#543005','−0,1')+nokta('#f4f5f5','0,15')+nokta('#003c30','0,4'):tema==='risk'||tema==='yok'?[3,2,1].map(v=>nokta(RENK[v],`${SINIF[v]} ${tr(a[v])} ha`)).join(''):t.bitki!=null?bitkiLejant(t.bitki):t.puan?`<span>${t.ad}:</span>`+[3,2,1].map(v=>nokta(RENK[v],v)).join(''):`<span>${t.ad}:</span>`+nokta(t.sk[0],t.uc[0])+(t.uc[1]?nokta(t.sk[2],t.uc[1]):'')+nokta(t.sk[t.sk.length-1],t.uc[2]);
-  if(cog!=='yok')$('lejant').innerHTML=`<span>${COG[cog].ad}:</span>`+COG[cog].l.map(x=>nokta(...x)).join('');ruzgarYaz();
+  $('lejant').innerHTML=tema==='yok'&&altlik==='ndmi'?'<span>Bitki nemi:</span>'+nokta('#543005','−0,1')+nokta('#f4f5f5','0,15')+nokta('#003c30','0,4'):tema==='risk'||tema==='yok'?[3,2,1].map(v=>nokta(RENK[v],`${SINIF[v]} ${tr(a[v])} ha`)).join(''):t.puan?`<span>${t.ad}:</span>`+[3,2,1].map(v=>nokta(RENK[v],v)).join(''):`<span>${t.ad}:</span>`+nokta(t.sk[0],t.uc[0])+(t.uc[1]?nokta(t.sk[2],t.uc[1]):'')+nokta(t.sk[t.sk.length-1],t.uc[2]);
+  if(cog!=='yok')$('lejant').innerHTML=`<span>${COG[cog].ad}:</span>`+COG[cog].l.map(x=>nokta(...x)).join('');else if(bitkiAcik.size)$('lejant').innerHTML=bitkiLejant();ruzgarYaz();
   $('senaryoNot').hidden=!senaryoVar();
 }
 
@@ -236,13 +236,13 @@ function hucreGrafik(i){ // hücrenin mevsim normali, son ölçüm ve ikizin tah
 $('katmanAc').onclick=()=>{
   seciliHucre=-1;cerceve.remove();
   const r=(ad,l,s)=>Object.entries(l).map(([k,v])=>`<label><input type="radio" name="${ad}" value="${k}"${k===s?' checked':''}>${v}</label>`).join('');
-  pencere('katman','Katmanlar',`<fieldset class="katman"><legend>Hücre haritası</legend>${r('tema',Object.fromEntries(Object.entries(TEMA).filter(([k,v])=>v.bitki==null).map(([k,v])=>[k,v.ad])),tema)}</fieldset>
-   <fieldset class="katman"><legend>Bitkilerin yaşam alanı</legend>${r('tema',Object.fromEntries(Object.entries(TEMA).filter(([k,v])=>v.bitki!=null).map(([k,v])=>[k,v.ad])),tema)}</fieldset><p class="soluk">${BITKI_NOT}</p>
+  pencere('katman','Katmanlar',`<fieldset class="katman"><legend>Hücre haritası</legend>${r('tema',Object.fromEntries(Object.entries(TEMA).map(([k,v])=>[k,v.ad])),bitkiAcik.size?'':tema)}</fieldset>
+   ${bitkiSecim()}
    <fieldset class="katman"><legend>Coğrafi yapı</legend>${r('cog',{yok:'Kapalı',...Object.fromEntries(Object.entries(COG).map(([k,v])=>[k,v.ad]))},cog)}</fieldset><p class="soluk" id="cogNot">${cog==='yok'?'':COG[cog].n}</p>
    <fieldset class="katman"><legend>Altlık</legend>${r('alt',{harita:'Sokak haritası',uydu:'Son uydu fotoğrafı',ndmi:'Bitki nemi, 10–20 m'},altlik)}</fieldset>
    <fieldset class="katman"><legend>Çizgiler ve alanlar</legend>${Object.entries(VEKTOR).map(([k,v])=>`<label><input type="checkbox" value="${k}"${hr.hasLayer(v[1])?' checked':''}>${v[0]}</label>`).join('')}</fieldset><div class="dizi"><button type="button" id="hAktar">Haritayı QGIS için indir</button></div>`);
 };
-$('pIcerik').addEventListener('change',e=>{const t=e.target;if(t.name==='tema'){tema=t.value;if(cog!=='yok'){cog='yok';cogKur();$('cogNot').textContent='';$('pIcerik').querySelector('[name=cog][value=yok]').checked=true}}else if(t.name==='cog'){cog=t.value;if(cog!=='yok'&&tema==='yok'){tema='risk';$('pIcerik').querySelector('[name=tema][value=risk]').checked=true}cogKur();$('cogNot').textContent=cog==='yok'?'':COG[cog].n}else if(t.name==='alt')altlik=t.value;else if(t.type==='checkbox')t.checked?VEKTOR[t.value][1].addTo(hr):VEKTOR[t.value][1].remove();boya()});
+$('pIcerik').addEventListener('change',e=>{const t=e.target,p=$('pIcerik');if(t.name==='bitki'){t.checked?bitkiAcik.add(+t.value):bitkiAcik.delete(+t.value);if(bitkiAcik.size&&cog!=='yok'){cog='yok';cogKur();$('cogNot').textContent='';p.querySelector('[name=cog][value=yok]').checked=true}p.querySelectorAll('[name=tema]').forEach(q=>q.checked=!bitkiAcik.size&&q.value===tema);boya();return}if(t.name==='tema'||t.name==='cog'&&t.value!=='yok'){bitkiAcik.clear();p.querySelectorAll('[name=bitki]').forEach(q=>q.checked=false);p.querySelector(`[name=tema][value=${t.name==='tema'?t.value:tema}]`).checked=true}if(t.name==='tema'){tema=t.value;if(cog!=='yok'){cog='yok';cogKur();$('cogNot').textContent='';$('pIcerik').querySelector('[name=cog][value=yok]').checked=true}}else if(t.name==='cog'){cog=t.value;if(cog!=='yok'&&tema==='yok'){tema='risk';$('pIcerik').querySelector('[name=tema][value=risk]').checked=true}cogKur();$('cogNot').textContent=cog==='yok'?'':COG[cog].n}else if(t.name==='alt')altlik=t.value;else if(t.type==='checkbox')t.checked?VEKTOR[t.value][1].addTo(hr):VEKTOR[t.value][1].remove();boya()});
 
 // Ekrandaki haritayı CBS dosyası olarak verir (QGIS'te doğrudan açılır)
 function indir(ad,ozellikler){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({type:'FeatureCollection',features:ozellikler})],{type:'application/geo+json'}));a.download=ad;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)}

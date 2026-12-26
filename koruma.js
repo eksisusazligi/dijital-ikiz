@@ -74,7 +74,7 @@ function korumaKur(){
   <li>Koruma sınırı: Resmî Gazete, 23.05.2025, sayı 32908, Karar 9872.</li>
   <li>Tür sayıları ve endemik listesi: DKMP 13. Bölge Müdürlüğü, Sulak Alanlar sayfası.</li>
   <li>Erzincan sütotu: Matthews (1975), Flora of Turkey 5; Aslay ve Kandemir (2009), erzifbed 2(1); Güzel (2022), Phytotaxa 531(3); IUCN Kırmızı Listesi.</li>
-  <li>Yaşam alanı haritası: Aslay ve Kandemir (2009), s. 5–8, çayırların kuruma aşamaları ve birlikte yetişen türler. Çayırlar: Sentinel-2 (2024–2026).</li>
+  <li>Yaşam alanı haritası: Aslay ve Kandemir (2009), s. 5–8, çayırların kuruma aşamaları ve birlikte yetişen türler. Çayırlar: Sentinel-2 (2024–2026). Papatya: nadidem.net flora kaydı (kireçtaşı yamaç, bozkır, 400–1.800 m). Çivitotu: Edinburgh Kraliyet Botanik Bahçesi, E00386105 (Pülümür, volkanik yamaç).</li>
   <li>Kılıçotu: Tekşen, Duman ve Sağıroğlu (2021), Phytotaxa 496(3). Türkçe adlar: Kandemir ve ark. (2022), Bağbahçe 9(1).</li>
   <li>Boncuk sarımsak: IUCN Kırmızı Listesi (2018). Çivitotu: Davis (1964), Notes RBG Edinburgh.</li>
   <li>Kanallar, su ve tehditler: Baylan ve Karadeniz (2018), doi 10.15666/aeer/1601_199223; Doğa Derneği, eksisu.com; Nefes gazetesi, 08.05.2026.</li>
