@@ -20,7 +20,8 @@ OKUL İSTASYONUNU BAĞLAMA
 2. Kanalı Sharing bölümünden herkese açık yapın. Kanal konumunu yazmayın.
 3. Write API Key değerini Kodlar/esp32_hava_istasyonu kodundaki TS_YAZMA_ANAHTARI yerine yazın.
 4. Kanal numarasını uygulamada Ayarlar bölümüne yazın.
-Maket için ayrı bir kanal açın. Alanlar: 1 nem A, 2 nem B, 3 B için tahmin.
+Maketin kanalı 3632857'dir ve uygulamada kayıtlıdır. Alanlar kanaldaki adlarıyla okunur: Sicaklik, Nem, Alev_Durumu (1 alev var, 0 yok).
+Maketin numarasını Okul istasyonu kutusuna yazmayın. Maketin ölçümü sazlığın risk hesabına katılmaz.
 
 DOSYALAR
 index.html: ekranlar | stil.css: görünüm | uygulama.js: canlı veri, model, harita
