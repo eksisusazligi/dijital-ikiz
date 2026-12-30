@@ -44,18 +44,29 @@ async function gunHavasi(t){ // geçmiş bir günün 13.00 koşulları
   const once=iso(new Date(+gunden(t)-GUN)),yakin=gunFark(t,bugun())<60,kok=yakin?'https://api.open-meteo.com/v1/forecast':'https://archive-api.open-meteo.com/v1/archive';
   const j=await(await getir(`${kok}?${YER}&start_date=${once}&end_date=${t}&hourly=${HAVA_ALAN}`)).json(),k=kosul(j.hourly,t+'T13:00');gecmisHava.set(t,k);return k;
 }
-// ThingSpeak: istasyon alanları 1 sıcaklık, 2 nem, 3 basınç, 4 yağış; maket alanları 1 nem A, 2 nem B, 3 tahmin B
+// ThingSpeak: istasyon alanları 1 sıcaklık, 2 nem, 3 basınç, 4 yağış. Maketin alanları kanaldaki adlarıyla okunur (Sicaklik, Nem, Alev_Durumu gibi).
+// Maket kanalı kayıtlı gelir. Maketin ölçümü yalnızca gösteridir, sazlığın risk hesabına girmez.
+const MAKET_KANAL='3632857';
 async function kanalAl(no,adet){return(await(await getir(`https://api.thingspeak.com/channels/${no}/feeds.json?results=${adet}`,15)).json()).feeds||[]}
 const sayi=v=>{const n=v==null||v===''?NaN:Number(v);return Number.isFinite(n)?n:null};
+const sade=s=>String(s).toLocaleLowerCase('tr').replace(/[ışğçöü]/g,c=>({'ı':'i','ş':'s','ğ':'g','ç':'c','ö':'o','ü':'u'}[c]));
+function maketOku(j){
+  const f=j.feeds||[],k=j.channel||{},alan=[1,2,3,4,5,6,7,8].filter(n=>k['field'+n]),s=[...f].reverse().find(q=>alan.some(n=>sayi(q['field'+n])!=null));
+  if(!s)return{hata:'Kanalda ölçüm yok.'};
+  return{an:+new Date(s.created_at),olcum:alan.map(n=>{const ad=k['field'+n],b=sade(ad),v=sayi(s['field'+n]);
+    const tur=/alev|yangin/.test(b)?'alev':/sicaklik/.test(b)?'sicaklik':/toprak|nem b|b bolme/.test(b)?'toprak':/nem/.test(b)?'nem':'';
+    return{tur,v,ad:{alev:'Alev',sicaklik:'Sıcaklık'}[tur]||String(ad).replace(/_/g,' '),yazi:v==null?'–':tur==='alev'?(v>0?'Var':'Yok'):tur==='sicaklik'?tr(v,1)+' °C':tur?'%'+tr(v):tr(v,1)}})};
+}
 async function kanallariAl(){
-  const i=depo.al('kanal-ist',''),m=depo.al('kanal-mak',''),y=depo.al('kanal-say','');istasyon=maket=sayac=null;
+  const i=depo.al('kanal-ist',''),m=depo.al('kanal-mak',MAKET_KANAL),y=depo.al('kanal-say','');istasyon=maket=sayac=null;
   // Hayvan sayacı kanalı: 1. alan, son gönderimden bu yana çizgiyi geçen hayvan sayısı
   if(y)try{const g=new Map;for(const q of await kanalAl(y,8000)){const n=sayi(q.field1);if(n!=null){const t=iso(new Date(q.created_at));g.set(t,(g.get(t)||0)+n)}}sayac={gunler:[...g].slice(-7)}}catch{sayac={hata:'Sayaç kanalına ulaşılamadı.'}}
-  if(i)try{const f=await kanalAl(i,200),s=[...f].reverse().find(q=>sayi(q.field1)!=null&&sayi(q.field2)!=null);
+  if(i&&(i===m||i===MAKET_KANAL))istasyon={hata:'Bu numara maketin kanalı. Sazlığın havası Open-Meteo’dan alınıyor.'};
+  else if(i)try{const f=await kanalAl(i,200),s=[...f].reverse().find(q=>sayi(q.field1)!=null&&sayi(q.field2)!=null);
     if(!s)istasyon={hata:'Kanalda sıcaklık ve nem ölçümü yok.'};
     else{const an=+new Date(s.created_at),son=f.filter(q=>+new Date(q.created_at)>an-GUN);istasyon={an,T:+s.field1,N:+s.field2,P:sayi(s.field3),yagis:son.some(q=>sayi(q.field4)!=null)&&+new Date(f[0].created_at)<=an-GUN*.95?son.reduce((a,q)=>a+(sayi(q.field4)||0),0):null,makul:+s.field1>-45&&+s.field1<55&&+s.field2>=0&&+s.field2<=100};istasyon.yeni=istasyon.makul&&Date.now()-an<36e5}
   }catch{istasyon={hata:'İstasyon kanalına ulaşılamadı.'}}
-  if(m)try{const f=await kanalAl(m,60),s=[...f].reverse().find(q=>sayi(q.field1)!=null||sayi(q.field2)!=null);maket=s?{an:+new Date(s.created_at),A:sayi(s.field1),B:sayi(s.field2),tahmin:sayi(s.field3)}:{hata:'Kanalda ölçüm yok.'}}catch{maket={hata:'Maket kanalına ulaşılamadı.'}}
+  if(m)try{maket=maketOku(await(await getir(`https://api.thingspeak.com/channels/${m}/feeds.json?results=60`,15)).json())}catch{maket={hata:'Maket kanalına ulaşılamadı.'}}
 }
 
 // Uydu: görüntüyü telefonda işler. NDMI = (B08 - B11) / (B08 + B11), bulut ve kar piksellerini atar, hücre ortalamasını alır.
@@ -274,7 +285,9 @@ function durumYaz(){
   if(sn&&y.puan>1)u.push(uyariHtml(y.puan===3?'y':'o',`Yangın tehlikesi şu an ${YANGIN[y.puan].toLocaleLowerCase('tr')}`,`${y.neden}. Duman görürseniz 112’yi arayın.`));
   const ger=gunler.slice(1).filter(g=>g[2].puan>1);if(ger.length)u.push(uyariHtml(ger.some(g=>g[2].puan===3)?'y':'o',`Önümüzdeki günlerde yangın tehlikesi artıyor`,ger.map(g=>tarihAd(g[0],{weekday:'long'})).join(', ')));
   if(sonuc&&secim.tur==='simdi'&&!senaryoVar()&&sonuc.kuru>=10&&uydu&&gunFark(uydu.tarih,bugun())<=35)u.push(uyariHtml('o',`${tr(sonuc.kuru)} hektar mevsim normalinden kuru`,'Haritada “Normalden nem farkı” katmanına bakın.'));
-  if(maket&&maket.B!=null&&maket.B<30)u.push(uyariHtml('o','Maketin B bölmesi kurudu',`Toprak nemi %${tr(maket.B)}`));
+  if(maket&&maket.olcum&&Date.now()-maket.an<6e5)for(const o of maket.olcum){
+    if(o.tur==='alev'&&o.v>0)u.push(uyariHtml('y','Makette alev algılandı','Bu uyarı maketteki sensörden geliyor, sazlıkta yangın olduğunu göstermez.'));
+    if(o.tur==='toprak'&&o.v!=null&&o.v<30)u.push(uyariHtml('o','Makette toprak kurudu',`${kacir(o.ad)} ${o.yazi}`))}
   if(!u.length)u.push(hava?uyariHtml('i','Uyarı yok','Canlı verilere göre yangın tehlikesi düşük.'):uyariHtml('o','Hava verisi alınamadı','İnternet bağlantısını kontrol edin.'));
   const d=(a,v)=>`<div><b>${v}</b>${a}</div>`,uy=uydu&&secim.tur==='simdi'?uydu:null;
   let h=u.join('')+'<h3>Hava</h3>'+(sn?`<p class="soluk">${sn.kaynak}, ${new Date(sn.kaynak==='Okul istasyonu'?istasyon.an:sn.an).toLocaleString('tr-TR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}</p><div class="deger">${d('Sıcaklık',tr(sn.T,1)+' °C')}${d('Nem','%'+tr(sn.N))}${d('Rüzgâr'+(sn.Y==null?'':', '+yonAd(sn.Y)),tr(sn.R)+' km/sa')}${d('24 saatlik yağış',tr(sn.yagis,1)+' mm')}${d('Kar',tr(sn.kar*100)+' cm')}${d('Angström',y.i==null?'–':tr(y.i,1))}</div>`:'<p>Hava verisi yok.</p>');
@@ -282,13 +295,13 @@ function durumYaz(){
   if(gunler.length)h+=`<h3>7 günlük yangın tehlikesi</h3><table><thead><tr><th>Gün, 13.00</th><th>Sıcaklık</th><th>Nem</th><th>Tehlike</th></tr></thead><tbody>${gunler.map(g=>`<tr><td>${tarihAd(g[0],{weekday:'short',day:'numeric',month:'short'})}</td><td>${tr(g[1].T)} °C</td><td>%${tr(g[1].N)}</td><td><span class="im" style="background:${RENK[g[2].puan]}"></span>${YANGIN[g[2].puan]}</td></tr>`).join('')}</tbody></table>`;
   h+=kaliteHtml();
   h+='<h3>Uydu</h3>';if(uydu&&sonuc){const f=gunFark(uydu.tarih,secim.tarih);h+=`<p>${secim.tur==='gecmis'?'Seçilen tarih için son':'Son'} kullanılabilir görüntü ${tarihAd(uydu.tarih,{day:'numeric',month:'long',year:'numeric'})}, ${f} gün önce. ${sonuc.bulut?sonuc.bulut+' hücrede ölçüm yok. ':''}Mevsim normalinden kuru alan ${tr(sonuc.kuru)} hektar.</p>`;if(uy&&f>30)h+='<p class="soluk" style="margin-top:6px">Kar, bulut ve kış dönemi yüzünden yeni ölçüm yok. Kuraklık puanı zamanla normale yaklaşır, yangın puanı canlı havayla değişmeye devam eder.</p>'}else h+='<p>Uydu verisi alınamadı.</p>';
-  // Su dengesi: 336,5 ha sazlık, FAO referans buharlaşması; mesire kaynağı tescil belgesine göre 1-10 L/sn
+  // Su dengesi: 423,3 ha hücre alanı, FAO referans buharlaşması; mesire kaynağı tescil belgesine göre 1-10 L/sn
   const gi=hava&&hava.gunluk?hava.gunluk.time.indexOf(b):-1,et=gi>=0?hava.gunluk.et0_fao_evapotranspiration[gi]:null;
-  h+='<h3>Su</h3>'+(et==null?'':`<div class="deger">${d('Bugün buharlaşabilecek su',tr(et*3365)+' m³')}${d('Mesire kaynağı, günde en çok','864 m³')}</div>`)+`<p class="soluk" style="margin-top:8px">Mesire kaynağının suyu saniyede 1–10 litre, pH’si 6,1–6,2’dir (yayımlanmış değerler, canlı ölçüm değil). Temmuzda sazlık günde ortalama 21.300 m³ su yitirebilir, bu kaynak bunun en çok %4’ünü karşılar.</p>`;
+  h+='<h3>Su</h3>'+(et==null?'':`<div class="deger">${d('Bugün buharlaşabilecek su',tr(et*4233)+' m³')}${d('Mesire kaynağı, günde en çok','864 m³')}</div>`)+`<p class="soluk" style="margin-top:8px">Mesire kaynağının suyu saniyede 1–10 litre, pH’si 6,1–6,2’dir (yayımlanmış değerler, canlı ölçüm değil). Temmuzda sazlık günde ortalama 26.800 m³ su yitirebilir, bu kaynak bunun en çok %3’ünü karşılar.</p>`;
   h+='<h3>Otlatma</h3>';const sg=gozlem.filter(o=>o.tur==='suru'&&iso(new Date(o.an))===b).reduce((t,o)=>t+(o.adet||0),0);
   h+=sayac&&!sayac.hata?`<div class="deger">${d('Kamera, bugün',tr((sayac.gunler.find(q=>q[0]===b)||[0,0])[1])+' hayvan')}${d('Elle sayım, bugün',tr(sg)+' hayvan')}</div>`:`<p>${sayac?sayac.hata:'Kamera sayacı bağlı değil.'}${sg?` Bugün elle sayılan hayvan ${tr(sg)}.`:''}</p>`;
-  if(sonuc)h+=`<h3>Risk alanları</h3><p class="soluk">${secim.tur==='simdi'?'Şu an':tarihAd(secim.tarih,{day:'numeric',month:'long',year:'numeric'})}${senaryoVar()?', senaryo açık':''}</p><table><tbody>${[3,2,1].map(v=>`<tr><td><span class="im" style="background:${RENK[v]}"></span>${SINIF[v]}</td><td>${tr(sonuc.alan[v],1)} ha</td><td>%${tr(sonuc.alan[v]/3.256)}</td></tr>`).join('')}</tbody></table>`;
-  if(maket)h+='<h3>Maket</h3>'+(maket.hata?`<p>${maket.hata}</p>`:`<div class="deger">${d('A bölmesi',maket.A==null?'–':'%'+tr(maket.A))}${d('B bölmesi',maket.B==null?'–':'%'+tr(maket.B))}${d('B için tahmin',maket.tahmin==null?'–':'%'+tr(maket.tahmin))}</div><p class="soluk" style="margin-top:8px">Son ölçüm ${new Date(maket.an).toLocaleString('tr-TR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}</p>`);
+  if(sonuc)h+=`<h3>Risk alanları</h3><p class="soluk">${secim.tur==='simdi'?'Şu an':tarihAd(secim.tarih,{day:'numeric',month:'long',year:'numeric'})}${senaryoVar()?', senaryo açık':''}</p><table><tbody>${[3,2,1].map(v=>`<tr><td><span class="im" style="background:${RENK[v]}"></span>${SINIF[v]}</td><td>${tr(sonuc.alan[v],1)} ha</td><td>%${tr(sonuc.alan[v]/(sonuc.alan[1]+sonuc.alan[2]+sonuc.alan[3])*100)}</td></tr>`).join('')}</tbody></table>`;
+  if(maket)h+='<h3>Maket</h3>'+(maket.hata?`<p>${maket.hata}</p>`:`<div class="deger">${maket.olcum.map(o=>d(kacir(o.ad),o.yazi)).join('')}</div><p class="soluk" style="margin-top:8px">Son ölçüm ${new Date(maket.an).toLocaleString('tr-TR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}. Bunlar maketin ölçümüdür, sazlığın risk hesabına katılmaz.</p>`);
   $('durum').innerHTML=h;
 }
 function senaryoYaz(){
@@ -348,7 +361,7 @@ $('suruListe').onclick=e=>{const b=e.target.closest('button');if(!b)return;
 suruCiz();
 
 // Ayarlar
-for(const[i,k]of[['aIst','kanal-ist'],['aMak','kanal-mak'],['aSay','kanal-say']]){$(i).value=depo.al(k,'');$(i).onchange=async()=>{const v=$(i).value.trim();if(v&&!/^\d{1,10}$/.test(v)){$(i).value='';return}depo.yaz(k,v);await kanallariAl();if(i==='aIst')$('aIstNot').textContent=!istasyon?'Son ölçüm bir saatten yeniyse sıcaklık ve nem istasyondan alınır.':istasyon.hata||`Bağlandı. Son ölçüm ${tr(istasyon.T,1)} °C, nem %${tr(istasyon.N)}${istasyon.yeni?'.':istasyon.makul?', ama bir saatten eski olduğu için kullanılmıyor.':'. Bu değerler gerçekçi değil, sensörü ve kanal numarasını kontrol edin.'}`;zamanKur();yenile()}}
+for(const[i,k]of[['aIst','kanal-ist'],['aMak','kanal-mak'],['aSay','kanal-say']]){$(i).value=depo.al(k,i==='aMak'?MAKET_KANAL:'');$(i).onchange=async()=>{const v=$(i).value.trim();if(v&&!/^\d{1,10}$/.test(v)){$(i).value='';return}depo.yaz(k,v);await kanallariAl();if(i==='aIst')$('aIstNot').textContent=!istasyon?'Son ölçüm bir saatten yeniyse sıcaklık ve nem istasyondan alınır.':istasyon.hata||`Bağlandı. Son ölçüm ${tr(istasyon.T,1)} °C, nem %${tr(istasyon.N)}${istasyon.yeni?'.':istasyon.makul?', ama bir saatten eski olduğu için kullanılmıyor.':'. Bu değerler gerçekçi değil, sensörü ve kanal numarasını kontrol edin.'}`;zamanKur();yenile()}}
 
 // ---------- 6. BAŞLATMA ----------
 function canliYaz(){const c=$('canli'),e=c.lastElementChild,dk=hava?Math.round((Date.now()-hava.an)/6e4):null;c.className=cevrimici&&dk<30?'acik':'eski';e.textContent=dk==null?'Veri yok':cevrimici&&dk<1?'Canlı, şimdi güncellendi':cevrimici&&dk<30?`Canlı, ${dk} dk önce`:`Çevrimdışı, son veri ${new Date(hava.an).toLocaleString('tr-TR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}`}
